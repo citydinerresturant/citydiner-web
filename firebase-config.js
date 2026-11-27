@@ -10,4 +10,4 @@ window.OWNER_EMAIL   = "citydinercpn@gmail.com";
 // Waiter login emails must start with this word (waiter1@..., waiter2@...)
 window.WAITER_PREFIX = "waiter";
 // Developer login email (only used by developer.html). Must be the same as DEV() in firestore.rules
-window.DEV_EMAIL     = "developer@citydiner.com";
+window.DEV_EMAIL     = "khanaasim027@gmail.com";
