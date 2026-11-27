@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Order</title><script src="firebase-config.js"></script>
+<style>:root{--g:#0f3b31;--gold:#c9a24a;--bg:#f4f1e8;--ink:#17231f}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif;padding-bottom:90px}
+header{background:var(--g);color:#f3e9cf;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 12px;position:sticky;top:0;z-index:5}header b{font-size:18px;color:#e3c274}header div{font-size:13px;opacity:.85}
+h3{margin:18px 14px 6px;color:var(--g)}.r{display:flex;align-items:center;gap:10px;background:#fff;margin:0 12px 8px;padding:10px 12px;border-radius:12px;border:1px solid #e2dccb}.r span{flex:1}.r small{display:block;color:#6b756f}
+.q{display:flex;align-items:center;gap:8px}.q button{width:34px;height:34px;border-radius:50%;border:1px solid var(--g);background:#fff;font-size:20px;color:var(--g)}.q b{min-width:18px;text-align:center}
+footer{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #ddd}footer button{width:100%;padding:15px;border:0;border-radius:12px;background:var(--g);color:#fff;font:700 16px system-ui}footer button:disabled{opacity:.4}
+.c{text-align:center;padding:60px 24px}.t{width:70px;height:70px;border-radius:50%;background:#1f8a5b;color:#fff;font-size:38px;display:grid;place-items:center;margin:0 auto 14px}.c button{margin-top:18px;padding:13px 22px;border:1px solid var(--g);background:#fff;border-radius:12px;font:600 15px system-ui;color:var(--g)}</style></head><body>
+<header><b id="bz">Menu</b><div id="tb"></div></header><main id="m"><div class="c">Loading…</div></main><footer id="f" hidden></footer>
+<script>
+const P=new URLSearchParams(location.search),T=P.get('t'),K=P.get('k'),$=s=>document.querySelector(s),e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),inr=n=>'₹'+n;let M,C={},last=0;
+const ls=u=>new Promise((a,b)=>{const x=document.createElement('script');x.src=u;x.onload=a;x.onerror=b;document.head.appendChild(x)});
+const opts=i=>i.v?i.v.map((x,k)=>[i.id+'V'+k,x.l,x.p]):i.h!=null?[[i.id+'H','Half',i.h],[i.id+'F','Full',i.f]]:[[i.id+'F','',i.f]];
+function draw(){const by={};M.items.forEach(i=>(by[i.cat]=by[i.cat]||[]).push(i));
+ $('#m').innerHTML=Object.entries(by).map(([c,L])=>'<h3>'+e(c)+'</h3>'+L.flatMap(i=>opts(i).map(([k,l,p])=>`<div class="r"><span>${e(i.name)}${l?' <small>'+e(l)+'</small>':''}<small>${inr(p)}</small></span><div class="q"><button data-d="${k}:-1">−</button><b>${C[k]||0}</b><button data-d="${k}:1">+</button></div></div>`)).join('')).join('');bar()}
+function bar(){const n=Object.values(C).reduce((a,b)=>a+b,0),tot=M.items.flatMap(opts).reduce((a,[k,,p])=>a+(C[k]||0)*p,0),f=$('#f');f.hidden=false;f.innerHTML=`<button id="po" ${n?'':'disabled'}>Place order${n?' · '+n+' item'+(n>1?'s':'')+' · '+inr(tot):''}</button>`;$('#po').onclick=place}
+document.addEventListener('click',x=>{const b=x.target.closest('[data-d]');if(!b||!M)return;const[k,d]=b.dataset.d.split(':');C[k]=Math.max(0,Math.min(20,(C[k]||0)+ +d));if(!C[k])delete C[k];const y=scrollY;draw();scrollTo(0,y)});
+async function place(){if(Date.now()-last<30000)return alert('Thoda ruk kar dobara order karein');const it=Object.entries(C).map(([k,q])=>{const m=k.match(/^(\d+)(.+)$/);return{id:+m[1],sz:m[2],qty:q}});if(!it.length||it.length>30)return;$('#po').disabled=true;
+ try{await db.collection('qrOrders').add({t:T,k:K,items:it,at:Date.now(),status:'new'});last=Date.now();C={};$('#f').hidden=true;$('#m').innerHTML='<div class="c"><div class="t">✓</div><h2>Order sent</h2><p>Restaurant staff aapka order confirm karenge.</p><button id="more">+ Aur kuch add karein</button></div>';$('#more').onclick=draw}
+ catch(x){$('#po').disabled=false;alert('Order nahi gaya. QR purana ho sakta hai ya ordering band hai. Staff se kahein.')}}
+(async()=>{const msg=(h,p)=>$('#m').innerHTML='<div class="c"><h2>'+h+'</h2><p>'+p+'</p></div>';
+ if(!T||!K)return msg('Table ka QR scan karein','Ye page seedha nahi khulta. Table par lage QR ko scan karein.');
+ try{for(const u of['app','firestore'])await ls('https://www.gstatic.com/firebasejs/10.12.2/firebase-'+u+'-compat.js');firebase.initializeApp(window.FB_CONFIG);window.db=firebase.firestore();
+ const s=await db.doc('qrMenu/public').get();if(!s.exists)return msg('Ordering abhi shuru nahi hui','Menu abhi publish nahi hua. Owner app mein QR Codes tab kholein.');
+ M=s.data();$('#bz').textContent=M.biz||'Menu';$('#tb').textContent='Table '+((M.tn&&M.tn[T])||T);
+ if(!M.on)return msg('Ordering abhi band hai','Kripya staff se order dein.');draw()}
+ catch(x){msg('Menu load nahi hua',/permission/i.test(String(x&&(x.code||x.message)))?'Firestore rules publish nahi hue ya plan expire hai.':'Internet check karke dobara scan karein.')}})();
+</script></body></html>
